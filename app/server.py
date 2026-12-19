@@ -55,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        # Read the whole body, even a too-large one, so the browser gets our reply.
+        # Read a too-large body too (up to MAX_DRAIN), so the browser gets our reply.
         raw = self.rfile.read(max(0, min(length, MAX_DRAIN)))
         if len(raw) > MAX_BODY:
             return None

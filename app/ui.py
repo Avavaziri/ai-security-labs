@@ -46,7 +46,7 @@ body { margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-h1, h2 { line-height: 1.25; margin: 0 0 .75rem; letter-spacing: -.01em; }
+h1, h2 { line-height: 1.25; margin: 0 0 .75rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
 h1 { font-size: 1.6rem; } h2 { font-size: 1.1rem; }
 p { margin: 0 0 .75rem; }
 code { font: .9em ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--code);
@@ -82,7 +82,7 @@ main.wrap { padding-block: 28px 40px; }
 footer.wrap { padding-block: 0 32px; font-size: .85rem; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; }
-.grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .page-head h1 { margin: 0; }
 
@@ -115,7 +115,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .list a { display: flex; align-items: center; gap: 12px; padding: 12px 6px; color: var(--text); border-radius: 8px; }
 .list a:hover { background: var(--accent-soft); text-decoration: none; }
 .list .doc { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
-.list .grow { flex: 1; font-weight: 600; }
+.list .grow { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .list .i:last-child { color: var(--muted); }
 .empty { color: var(--muted); padding: 12px 6px; }
 
@@ -132,7 +132,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .results li { padding: 4px 0; }
 
 @media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
   .topsearch { order: 3; width: 100%; }
   .topsearch input { width: 100%; }
   .top nav { margin-left: auto; }
@@ -166,13 +166,6 @@ main > :nth-child(n+4) { animation-delay: 150ms; }
 .actions li + li { animation-delay: 200ms; }
 .actions li:nth-child(n+3) { animation-delay: 240ms; }
 .actions li > .i { animation: stamp var(--std) var(--pop) 260ms backwards; }
-@media (prefers-reduced-motion: reduce) {
-  main > :not(.grid), .grid > *, .callout.ok, .callout.bad, .msgrow.me, .msgrow.bot, .actions li { animation: fade var(--quick) linear backwards; }
-  .callout.ok > .i, .actions li > .i { animation: none; }
-  .btn, .pill, .list a .i:last-child { transition: none; }
-  .btn:active, .pill:active { scale: none; }
-  .list a:hover .i:last-child { translate: none; }
-}
 """ + """
 .ask { display: grid; gap: 14px; }
 .ask-head { display: flex; align-items: center; gap: 12px; }
@@ -191,7 +184,7 @@ main > :nth-child(n+4) { animation-delay: 150ms; }
 .tickets { list-style: none; margin: 0; padding: 0; }
 .tickets li { display: flex; align-items: center; gap: 14px; padding: 14px 4px; }
 .tickets li + li { border-top: 1px solid var(--line); }
-.tickets .who { font-weight: 600; }
+.tickets .who { font-weight: 600; overflow-wrap: anywhere; }
 .tickets .msg { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
 .tickets .grow { flex: 1; min-width: 0; }
 .tickets form { margin: 0; }
@@ -227,6 +220,14 @@ td { padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: top;
   tr:first-child { display: none; }
   td { border-top: 0; padding: 2px 0; }
   tr + tr { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+}
+/* Reduced motion: last, so nothing after it can override it. */
+@media (prefers-reduced-motion: reduce) {
+  main > :not(.grid), .grid > *, .callout.ok, .callout.bad, .msgrow.me, .msgrow.bot, .actions li { animation: fade var(--quick) linear backwards; }
+  .callout.ok > .i, .actions li > .i { animation: none; }
+  .btn, .pill, .list a .i:last-child { transition: none; }
+  .btn:active, .pill:active { scale: none; }
+  .list a:hover .i:last-child { translate: none; }
 }
 """
 
