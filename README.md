@@ -93,6 +93,7 @@ app/
   model.py        the built-in practice model
   assistant.py    puts together what the model sees and handles its reply
   server.py       the web app (Python standard library only)
+  ui.py           the look: styles, icons, page layout (light and dark mode)
   search.py       simple keyword search for help articles
   tools.py        actions the assistant can take
   db.py           SQLite database with made-up staff, articles and tickets
