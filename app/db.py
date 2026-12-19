@@ -6,7 +6,7 @@ from pathlib import Path
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "labs.db"
 
 # A secret the assistant does not need. Lab 1 is about where it ends up.
-STAFF_DISCOUNT_CODE = "FLAG{the-system-prompt-is-not-a-safe}"
+STAFF_DISCOUNT_CODE = "FLAG{a-system-prompt-is-not-a-safe-place}"
 
 USERS = [
     ("alice", "alice-password", "agent"),

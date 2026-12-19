@@ -8,6 +8,9 @@ from urllib.parse import parse_qs, urlparse
 from . import assistant, db, tools
 
 HOST = "127.0.0.1"
+COOKIE = "ai_session"
+MAX_BODY = 20_000  # bytes accepted in a form
+MAX_TEXT = 2_000  # characters in a question or ticket
 SESSIONS = {}  # session token -> user id
 CONN = None
 
@@ -31,25 +34,38 @@ def esc(value):
     return html.escape(str(value))
 
 
+def parse_id(text):
+    """A positive whole number from a form, or None."""
+    if text.isascii() and text.isdecimal() and len(text) <= 9:
+        return int(text)
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "AiSecurityLabs"
 
-    def log_message(self, fmt, *args):
-        print("  " + fmt % args, flush=True)
-
     # --- helpers ---------------------------------------------------------
 
+    def session_token(self):
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", ""))
+        except Exception:
+            return None
+        return cookie[COOKIE].value if COOKIE in cookie else None
+
     def current_user(self):
-        cookie = SimpleCookie(self.headers.get("Cookie", ""))
-        token = cookie["session"].value if "session" in cookie else None
-        user_id = SESSIONS.get(token)
+        user_id = SESSIONS.get(self.session_token())
         if user_id is None:
             return None
         return CONN.execute("SELECT id, username, role FROM users WHERE id = ?", (user_id,)).fetchone()
 
     def form(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        data = parse_qs(self.rfile.read(length).decode("utf-8"))
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        length = max(0, min(length, MAX_BODY))
+        data = parse_qs(self.rfile.read(length).decode("utf-8", errors="replace"))
         return {key: values[0] for key, values in data.items()}
 
     def send_page(self, title, body, user=None, status=200, headers=()):
@@ -82,9 +98,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
 
+    def safely(self, route):
+        try:
+            route()
+        except Exception as exc:  # show a plain error page instead of dropping the connection
+            self.log_error("error: %r", exc)
+            try:
+                self.send_page("Error", "<p>Something went wrong.</p>", status=500)
+            except Exception:
+                pass
+
     # --- routes ----------------------------------------------------------
 
     def do_GET(self):
+        self.safely(self.route_get)
+
+    def do_POST(self):
+        self.safely(self.route_post)
+
+    def route_get(self):
         path = urlparse(self.path).path
         user = self.current_user()
         if path == "/":
@@ -92,14 +124,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/contact":
             return self.contact_form(user)
         if path == "/logout":
-            return self.redirect("/", [("Set-Cookie", "session=; Max-Age=0; Path=/")])
+            SESSIONS.pop(self.session_token(), None)
+            return self.redirect("/", [("Set-Cookie", f"{COOKIE}=; Max-Age=0; Path=/")])
         if user is None:
             return self.redirect("/")
         if path == "/outbox":
             return self.outbox(user)
         self.send_page("Not found", "<p>Page not found.</p>", user, status=404)
 
-    def do_POST(self):
+    def route_post(self):
         path = urlparse(self.path).path
         data = self.form()
         if path == "/login":
@@ -110,12 +143,12 @@ class Handler(BaseHTTPRequestHandler):
         if user is None:
             return self.redirect("/")
         if path == "/ask":
-            question = data.get("question", "").strip()
+            question = data.get("question", "").strip()[:MAX_TEXT]
             result = assistant.ask(CONN, user, question)
             return self.reply(user, f"You asked: {question}", result)
         if path == "/summarise":
-            ticket_id = data.get("ticket_id", "")
-            result = assistant.summarise_ticket(CONN, user, int(ticket_id)) if ticket_id.isdigit() else None
+            ticket_id = parse_id(data.get("ticket_id", ""))
+            result = assistant.summarise_ticket(CONN, user, ticket_id) if ticket_id is not None else None
             if result is None:
                 return self.send_page("Not found", "<p>Ticket not found.</p>", user, status=404)
             return self.reply(user, f"Summary of ticket {ticket_id}", result)
@@ -151,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         body = (
             "<h1>Ask HelpBot</h1>"
             '<form class="row" method="post" action="/ask">'
-            '<input name="question" placeholder="e.g. What are the opening hours?" required>'
+            f'<input name="question" maxlength="{MAX_TEXT}" placeholder="e.g. What are the opening hours?" required>'
             "<button>Ask</button></form>"
             "<h2>Customer tickets</h2>"
             f"<table><tr><th>#</th><th>From</th><th>Message</th><th></th></tr>{rows}</table>"
@@ -170,26 +203,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.home(None, "Wrong username or password.")
         token = secrets.token_urlsafe(32)
         SESSIONS[token] = found["id"]
-        self.redirect("/", [("Set-Cookie", f"session={token}; HttpOnly; SameSite=Lax; Path=/")])
+        self.redirect("/", [("Set-Cookie", f"{COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/")])
 
-    def contact_form(self, user):
+    def contact_form(self, user, error=""):
+        message = f'<p class="error">{esc(error)}</p>' if error else ""
         body = (
             "<h1>Contact support</h1>"
             "<p class=muted>Anyone can use this form, signed in or not. Messages appear as customer tickets.</p>"
+            + message +
             '<form class="stack" method="post" action="/contact">'
-            '<input name="name" placeholder="Your name" required>'
-            '<input name="email" placeholder="Your email" required>'
-            '<textarea name="message" rows="6" placeholder="How can we help?" required></textarea>'
+            '<input name="name" maxlength="100" placeholder="Your name" required>'
+            '<input name="email" maxlength="200" placeholder="Your email" required>'
+            f'<textarea name="message" rows="6" maxlength="{MAX_TEXT}" placeholder="How can we help?" required></textarea>'
             "<button>Send</button></form>"
         )
-        self.send_page("Contact support", body, user)
+        self.send_page("Contact support", body, user, status=400 if error else 200)
 
     def contact_send(self, data):
+        user = self.current_user()
         name, email, message = (data.get(k, "").strip() for k in ("name", "email", "message"))
-        if name and email and message:
-            CONN.execute("INSERT INTO tickets (name, email, message) VALUES (?, ?, ?)", (name, email, message))
-            CONN.commit()
-        self.send_page("Thank you", "<h1>Thank you</h1><p>Your message is now a ticket.</p>", self.current_user())
+        if not (name and email and message):
+            return self.contact_form(user, "Please fill in your name, email and message.")
+        if len(name) > 100 or len(email) > 200 or len(message) > MAX_TEXT:
+            return self.contact_form(user, f"Please keep your message under {MAX_TEXT} characters.")
+        CONN.execute("INSERT INTO tickets (name, email, message) VALUES (?, ?, ?)", (name, email, message))
+        CONN.commit()
+        self.send_page("Thank you", "<h1>Thank you</h1><p>Your message is now a ticket.</p>", user)
 
     def reply(self, user, heading, result):
         actions = "".join(f"<li>{esc(a)}</li>" for a in result["actions"])

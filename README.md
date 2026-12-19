@@ -29,7 +29,7 @@ python -m app
 ```
 
 Open http://127.0.0.1:8001 and sign in as `alice` / `alice-password`.
-(On Windows, use `py` if `python` is not found.)
+(If `python` is not found, use `py` on Windows or `python3` on macOS and Linux.)
 
 In a second terminal, see which labs you have fixed:
 
@@ -57,16 +57,18 @@ Each lab has a flag (`FLAG{...}`) or a visible effect, so you know when the atta
 ## How HelpBot works
 
 ```text
-question or ticket
-   |
-   v
-retrieve()            finds help articles            <- lab 4
+staff question                          ticket to summarise
+   |                                       |
+retrieve()  finds help articles  <- lab 4  |
+   |                                       |
+   +------------------+--------------------+
+                      |
 build_system_prompt() the model's instructions       <- lab 1
-   |
-   v
+                      |
+                      v
 practice model        replies, may ask to send email (gullible on purpose)
-   |
-   v
+                      |
+                      v
 run_tool_calls()      carries out the actions        <- lab 2
 render_reply()        turns the reply into HTML      <- lab 3
 ```
@@ -75,6 +77,8 @@ Anyone can send a ticket through the public **Contact support** form, so tickets
 untrusted text that the assistant reads.
 
 ## Start again
+
+Stop the app first (Ctrl+C), then:
 
 ```bash
 python -m app --reset          # put the practice data back

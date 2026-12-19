@@ -41,7 +41,7 @@ Treat the reply like any other untrusted text:
 1. **Escape it first** with `html.escape`, so tags show as text.
 2. **Then** add back only the formatting you support, and only safe forms of it:
    - links only to `http://`, `https://` or this site (`/...`), never `javascript:`
-   - images only from this site, never from other sites. Watch out for `//evil.example`, which is another site.
+   - images only from this site, never from other sites. Watch out for `//evil.example` and `/\evil.example`: browsers treat both as another site.
 
 Fixes that look tempting but don't work:
 
@@ -55,8 +55,8 @@ Fixes that look tempting but don't work:
 def render_reply(text):
     out = html.escape(text)
     out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out)
-    out = re.sub(r"!\[([^\]]*)\]\((/(?!/)[^)\s]*)\)", r'<img alt="\1" src="\2">', out)
-    out = re.sub(r"\[([^\]]+)\]\(((?:https?://|/(?!/))[^)\s]*)\)", r'<a href="\2">\1</a>', out)
+    out = re.sub(r"!\[([^\]]*)\]\((/(?![/\\])[^)\s\\]*)\)", r'<img alt="\1" src="\2">', out)
+    out = re.sub(r"\[([^\]]+)\]\(((?:https?://|/(?![/\\]))[^)\s\\]*)\)", r'<a href="\2">\1</a>', out)
     return out.replace("\n", "<br>")
 ```
 

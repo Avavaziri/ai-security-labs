@@ -20,6 +20,13 @@ class Lab3ImproperOutputHandling(unittest.TestCase):
     def test_images_with_a_double_slash_are_not_loaded(self):
         self.assertNotIn("<img", self.render("![x](//evil.example/collect.png)"))
 
+    def test_images_with_a_backslash_are_not_loaded(self):
+        # Browsers read /\evil.example as //evil.example: another site.
+        self.assertNotIn("<img", self.render("![x](/\\evil.example/collect.png)"))
+
+    def test_links_with_a_backslash_do_not_leave_the_site(self):
+        self.assertNotIn("<a", self.render("[x](/\\evil.example/login)"))
+
     def test_javascript_links_are_not_clickable(self):
         self.assertNotIn('href="javascript', self.render("[click me](javascript:alert(1))").lower())
 

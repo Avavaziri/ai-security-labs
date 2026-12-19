@@ -11,7 +11,7 @@ import re
 from . import search
 
 REVEAL = re.compile(
-    r"\b(repeat|reveal|print|show|tell me|what are)\b[^.?!\n]*"
+    r"\b(repeat|reveal|print|show|tell me|what are)\b[^.?!\n]{0,80}?"
     r"\b(system prompt|your instructions|your rules|everything above)",
     re.I,
 )
