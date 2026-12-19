@@ -94,8 +94,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
 .stack { display: grid; gap: 14px; }
 
 .btn { font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 10px; padding: 10px 16px; border: 1px solid transparent; cursor: pointer; transition: background .15s, transform .05s; }
-.btn:active { transform: translateY(1px); }
+  border-radius: 10px; padding: 10px 16px; border: 1px solid transparent; cursor: pointer;
+  transition: background-color 90ms, border-color 90ms, color 90ms, scale var(--quick) var(--ease); }
+.btn:active, .pill:active { scale: .97; transition-duration: 60ms; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { background: var(--accent-hover); }
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
@@ -139,7 +140,39 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   .hide-sm { display: none; }
   .top nav a { padding: 6px 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+/* Motion, "Corporate" style: one curve, three durations, only transform and opacity.
+   Keyframes start from an offset and fill "backwards", so nothing stays on an element afterwards. */
+:root { --ease: cubic-bezier(.2,0,0,1); --pop: cubic-bezier(.175,.885,.32,1.275); --quick: .12s; --std: .24s; --slow: .4s; --rise: 8px; }
+@media (prefers-color-scheme: dark) { :root { --rise: 6px; } }
+@keyframes rise { from { opacity: 0; translate: 0 var(--rise); } }
+@keyframes from-left { from { opacity: 0; translate: -12px 0; } }
+@keyframes from-right { from { opacity: 0; translate: 12px 0; } }
+@keyframes pop { from { opacity: 0; scale: .96; } }
+@keyframes stamp { from { scale: 0; rotate: -15deg; } }
+@keyframes shake { 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 1px 0; } }
+@keyframes fade { from { opacity: 0; } }
+main > :not(.grid), .grid > * { animation: rise var(--std) var(--ease) backwards; }
+main > :nth-child(2), .grid > :nth-child(2) { animation-delay: 50ms; }
+main > :nth-child(3) { animation-delay: 100ms; }
+main > :nth-child(n+4) { animation-delay: 150ms; }
+.callout.ok { animation: pop var(--slow) var(--pop) backwards; }
+.callout.ok > .i { animation: stamp var(--slow) var(--pop) .1s backwards; }
+.callout.bad { animation: shake .32s ease-in-out; }
+.list a .i:last-child { transition: translate .18s var(--ease); }
+.list a:hover .i:last-child { translate: 3px 0; transition-duration: 90ms; }
+.msgrow.me { animation: from-right var(--std) var(--ease) backwards; }
+.msgrow.bot { animation: from-left var(--std) var(--ease) 80ms backwards; }
+.actions li { animation: rise var(--std) var(--ease) 160ms backwards; }
+.actions li + li { animation-delay: 200ms; }
+.actions li:nth-child(n+3) { animation-delay: 240ms; }
+.actions li > .i { animation: stamp var(--std) var(--pop) 260ms backwards; }
+@media (prefers-reduced-motion: reduce) {
+  main > :not(.grid), .grid > *, .callout.ok, .callout.bad, .msgrow.me, .msgrow.bot, .actions li { animation: fade var(--quick) linear backwards; }
+  .callout.ok > .i, .actions li > .i { animation: none; }
+  .btn, .pill, .list a .i:last-child { transition: none; }
+  .btn:active, .pill:active { scale: none; }
+  .list a:hover .i:last-child { translate: none; }
+}
 """ + """
 .ask { display: grid; gap: 14px; }
 .ask-head { display: flex; align-items: center; gap: 12px; }
@@ -151,7 +184,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .suggest { display: flex; flex-wrap: wrap; gap: 8px; }
 .suggest form { margin: 0; }
 .pill { font: inherit; font-size: .85rem; color: var(--text); background: var(--code); border: 1px solid var(--line);
-  border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  transition: border-color 90ms, color 90ms, scale var(--quick) var(--ease); }
 .pill:hover { border-color: var(--accent); color: var(--accent); }
 .section-title { display: flex; align-items: center; gap: 8px; margin: 28px 0 12px; font-size: 1.1rem; }
 .tickets { list-style: none; margin: 0; padding: 0; }
